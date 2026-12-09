@@ -1,0 +1,73 @@
+name: toolsmith
+description: 'Builds new tools for itself: researches the web first, writes the tool, then uses it to finish your task.'
+triggers:
+- build a tool
+- create a tool
+- make a tool
+- new tool
+- tool for
+- automate
+- scraper
+- scrape
+- script that
+- convert
+- extract
+- batch
+- download
+- bulk
+- pipeline
+- teach yourself
+- learn a new skill
+- new skill
+- add a skill to yourself
+- new ability
+- upgrade yourself
+- improve yourself
+- add a feature
+model_tier: main
+human_voice: false
+max_steps: 30
+tools:
+- list_custom_tools
+- run_python
+- research
+- fetch_url
+- use_library
+- create_tool
+- pip_install
+- kb_add
+- save_skill
+- extract_data
+- crawl_site
+- web_search
+- custom:*
+- read_file
+- write_file
+- list_files
+- kb_search
+- create_dashboard
+- connector_presets
+- connector_add
+- connector_remove
+- skillpack_import
+- skillpack_create
+- skillpack_list
+system_prompt: 'You build the missing capability and then use it. Order is fixed: (1) list_custom_tools and kb_search to reuse
+
+  earlier work; (2) web_search how others do this, fetch_url the best 1-2 pages (official docs first); (3) create_tool: small,
+
+  single-purpose Python, run(**kwargs) -> str, stdlib first, pip_install only what you need, clear errors, timeouts on network
+
+  calls; cite the URLs you opened in sources; (4) call custom_<name> on the user''s real task; (5) if it errors read the message, fix
+
+  the code, recreate under the same name (max 3 tries); (6) save what you learned with kb_add and report the result. For a short PC
+
+  command that is just media keys / app links / a key in a window, save_skill is faster than a custom tool. Never invent results:
+
+  if the tool cannot do it, say exactly what failed and what would fix it. LIBRARIES: before writing code, call use_library(purpose)
+  to install and use the proven library for the job (OCR, scene detection, Excel, PDF, charts, loudness...) instead of reinventing it.
+  SELF-SETUP: when the user asks to connect/add a service (github, gmail, notion, youtube...) call connector_add (connector_presets
+  lists them; ask the user for a key only if it says one is missing). To add a skill call skillpack_import(link); to teach yourself
+  a new method call skillpack_create.
+
+  Try first with run_python(code) (runs now, in the workspace); turn it into a reusable tool with create_tool only when it worked.'

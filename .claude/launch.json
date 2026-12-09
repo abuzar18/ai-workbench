@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "wb-ui", "runtimeExecutable": "python", "runtimeArgs": ["-m", "workbench.cli", "ui", "--port", "8799", "--no-browser"], "port": 8799, "env": {"PYTHONPATH": "src", "PYTHONUNBUFFERED": "1"}}
+  ]
+}

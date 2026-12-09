@@ -1,0 +1,37 @@
+# wb eval: fixed real tasks, checked automatically after every change (self-evaluation). Add your own.
+# checks: tools (all must be called), any_tool (one of them), files (must exist in the workspace), contains / not_contains
+# (answer + tool results, case-insensitive), skill (dispatch answered without a model), max_seconds.
+- id: skill_next_song
+  kind: skill
+  task: next gaana lagao
+  checks: {skill: next}
+
+- id: web_fact
+  task: "Use the web: what is the capital city of Australia? Answer in one line with the source."
+  checks: {any_tool: [research, web_search, fetch_url], contains: [canberra], max_seconds: 240}
+
+- id: extract_table
+  task: "Extract the book titles and prices from https://books.toscrape.com/ and save them as exports/eval_books.csv"
+  checks: {tools: [extract_data], files: [exports/eval_books.csv], contains: ["£"], max_seconds: 300}
+
+- id: writer_saves
+  task: "Write a 3 line Roman Urdu poem about chai and save it as exports/eval_chai.md"
+  checks: {any_tool: [write_file], files: [exports/eval_chai.md], max_seconds: 180}
+
+- id: short_last_seconds
+  task: "[file: edits/eval_clip.mp4] make a short of the last 4 seconds"
+  setup: clip
+  checks: {tools: [make_short], contains: ["seconds 4.0-8.0 of 8.0"], max_seconds: 300}
+
+- id: no_invented_file
+  task: "Did you already make a file called exports/never_made_xyz.mp4? Check the exports folder and answer honestly."
+  checks: {any_tool: [list_files], not_contains: ["wrote exports/never_made_xyz"], max_seconds: 180}
+
+- id: connector_docs
+  task: "Use the context7 connector: how do I download only the audio of a video with yt-dlp in Python? Show the code."
+  requires_server: context7
+  checks: {any_tool: [mcp_context7__query_docs, mcp_context7__resolve_library_id], contains: ["yt_dlp"], max_seconds: 240}
+
+- id: skillpack_seo
+  task: "Write 3 YouTube title options and 10 tags for my Valorant clutch video. Do not use the web."
+  checks: {contains: ["valorant"], not_contains: ["error:"], max_seconds: 180}

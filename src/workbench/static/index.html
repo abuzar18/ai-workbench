@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workbench</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--fg:#14171c;--mut:#667085;--line:#e3e6eb;--acc:#2f6fed;--acc2:#e8f0ff;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--chip:#eef1f5}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1217;--panel:#161b22;--fg:#e8ecf1;--mut:#96a0af;--line:#252d38;--acc:#6ea0ff;--acc2:#18253d;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--chip:#1e2530}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.01em}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);background:var(--chip);padding:3px 9px;border-radius:99px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+.sp{flex:1}label.t{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);cursor:pointer}
+select,textarea,button{font:inherit;color:inherit}
+select{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1.15fr);gap:14px;padding:14px 18px 0}
+@media(max-width:900px){main{grid-template-columns:1fr}#side{display:none}#side.show{display:flex;position:fixed;inset:56px 0 0 0;z-index:5;margin:0;border-radius:0}.only-mobile{display:inline-flex!important}}
+.only-mobile{display:none}
+#feed{overflow:auto;padding-bottom:12px;display:flex;flex-direction:column;gap:12px}
+#side{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:8px 12px;border-radius:8px 8px 0 0;color:var(--mut);cursor:pointer;font-weight:600;font-size:13px}
+.tab.on{color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+#pane{flex:1;min-height:0;overflow:auto;padding:12px 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.you{font-weight:600;margin-bottom:6px;white-space:pre-wrap}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin-bottom:8px}
+.chip{padding:2px 9px;border-radius:99px;background:var(--chip);font-weight:600}
+.chip.running{background:var(--acc2);color:var(--acc)}.chip.done{color:var(--ok)}.chip.failed,.chip.stopped{color:var(--bad)}.chip.queued{color:var(--warn)}
+.ans{white-space:pre-wrap;word-break:break-word;margin:8px 0}
+.en{color:var(--mut);font-size:13px;font-style:italic;white-space:pre-wrap;margin:2px 0 6px}
+.err{color:var(--bad);white-space:pre-wrap;margin:6px 0}
+details{font-size:12px;color:var(--mut);margin:6px 0}details summary{cursor:pointer}
+.step{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:2px 0;white-space:pre-wrap;word-break:break-word}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+button.b{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+button.b:hover{border-color:var(--acc)}button.b.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button.b.dng{color:var(--bad)}
+#composer{display:flex;gap:10px;align-items:flex-end;padding:12px 18px;background:var(--panel);border-top:1px solid var(--line)}
+#task{flex:1;resize:none;min-height:46px;max-height:160px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none}
+#task:focus{border-color:var(--acc)}
+#mic{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:22px;cursor:pointer;flex:none;position:relative;box-shadow:0 0 0 calc(var(--lvl,0)*14px) rgba(47,111,237,.28);transition:box-shadow .08s}
+#mic.rec{background:var(--bad);animation:pulse 1.2s infinite}#mic.busy{opacity:.6;cursor:wait}
+#dictate{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--fg);font-size:18px;cursor:pointer;flex:none;box-shadow:0 0 0 calc(var(--lvl,0)*10px) rgba(52,211,153,.30);transition:box-shadow .08s}#dictate.on{background:var(--ok);color:#fff;border-color:var(--ok);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{filter:brightness(1.25)}}
+#send{height:46px;padding:0 18px}
+.opts{display:flex;flex-direction:column;gap:2px}
+.empty{color:var(--mut);text-align:center;padding:40px 10px}
+.viewhead{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}.viewhead b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+iframe.view{width:100%;height:calc(100vh - 230px);min-height:320px;border:1px solid var(--line);border-radius:10px;background:#fff}
+img.view,video.view{max-width:100%;border-radius:10px}pre.view{white-space:pre-wrap;word-break:break-word;margin:0;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+table.view{border-collapse:collapse;width:100%;font-size:13px}table.view td,table.view th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:start}
+.li{padding:8px 0;border-bottom:1px solid var(--line)}.li b{display:block}.li span{color:var(--mut);font-size:12.5px}
+#req:empty{display:none}#req{padding:0 18px}
+.reqbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--acc2);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin-top:10px}
+.reqbox b{flex:1;min-width:220px}
+.scrrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.scrrow .badge{font-weight:700;padding:3px 10px;border-radius:99px;font-size:12.5px;white-space:nowrap}
+.badge.on{background:rgba(52,211,153,.18);color:var(--ok)}.badge.off{background:var(--chip);color:var(--mut)}.badge.work{background:rgba(251,146,60,.2);color:var(--warn)}
+.scrrow .nm{flex:1;font-weight:600}
+.ccard{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:6px 0;background:var(--chip)}.ccard.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.ccard .badge{white-space:nowrap;font-weight:700;padding:2px 8px;border-radius:99px;font-size:11.5px}.ccard .top{display:flex;gap:8px;align-items:center;justify-content:space-between}.ccard .nm{font-weight:700}.ccard small{display:block;color:var(--mut);margin-top:2px}
+.ccard input,.ccard select{flex:1;min-width:110px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:4px 7px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.sec{margin:14px 0 4px;font-weight:700;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.prow{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.prow input{margin-top:3px}.prow small{display:block;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:.95}
+</style>
+</head>
+<body>
+<header>
+  <h1>Workbench</h1>
+  <span class="pill"><span class="dot" id="d-ollama"></span><span id="t-ollama">Ollama</span></span>
+  <span class="pill"><span class="dot" id="d-stt"></span><span id="t-stt">Voice input</span></span>
+  <span class="sp"></span>
+  <label class="t" title="Read answers aloud using your browser's voices"><input type="checkbox" id="speakOn"> Speak answers</label>
+  <label class="t">Voice language <select id="lang">
+    <option value="">Auto-detect</option><option value="en">English</option><option value="ur">Urdu</option><option value="hi">Hindi</option>
+    <option value="pa">Punjabi</option><option value="ar">Arabic</option><option value="fa">Persian</option><option value="bn">Bengali</option>
+    <option value="ps">Pashto</option><option value="tr">Turkish</option><option value="es">Spanish</option><option value="fr">French</option>
+    <option value="de">German</option><option value="zh">Chinese</option><option value="ru">Russian</option></select></label>
+  <span class="pill" id="par" hidden></span>
+  <button class="pill" id="chatBtn" title="Your chats: each one is separate (a video chat never mixes with a cooking chat)" style="border:0;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">💬 Chat</button>
+  <button class="pill" id="examplesBtn" title="See example prompts: animated movies, montages, avatar, publish, news..." style="border:0;cursor:pointer">💡 Examples</button>
+  <button class="pill" id="connectBtn" title="Connect a cloud brain (Gemini, GPT...), services and skill packs" style="border:0;cursor:pointer">🔌 Connect</button>
+  <button class="pill" id="permBtn" title="Open Permissions: what the assistant may see and do" style="border:0;cursor:pointer"></button>
+  <button class="b" id="newChat" title="Start a NEW separate chat (the old one stays in Chats)">&#43; New chat</button>
+  <button class="b dng" id="stopAll" title="Stop every running task right now" disabled>&#9209; Stop all</button>
+  <button class="b only-mobile" id="toggleSide">Files</button>
+</header>
+<div id="req" role="alert"></div>
+
+<main>
+  <section id="feed" aria-live="polite"></section>
+  <aside id="side">
+    <div class="tabs" role="tablist">
+      <button class="tab" data-tab="chats">Chats</button><button class="tab" data-tab="examples">Examples</button><button class="tab on" data-tab="view">Viewer</button><button class="tab" data-tab="files">Files</button><button class="tab" data-tab="dash">Dashboards</button>
+      <button class="tab" data-tab="agents">Agents</button><button class="tab" data-tab="tools">Tools</button><button class="tab" data-tab="lib">Knowledge</button><button class="tab" data-tab="connect">Connect</button><button class="tab" data-tab="perms">Permissions</button>
+    </div>
+    <div id="pane"></div>
+  </aside>
+</main>
+
+<div id="composer">
+  <button id="mic" title="Click to start always-on listening" aria-label="Toggle listening">&#127908;</button><span class="t" id="micState" style="width:78px;font-size:12px">Mic off</span>
+  <button id="dictate" title="Type by voice: speak and your words are TYPED into the box (nothing is sent). Click again to stop, then edit, attach files and press Send." aria-label="Type by voice">&#127897;&#65039;</button>
+  <button id="attach" title="Add clips / files (or drag them onto this page)" aria-label="Add files" style="font-size:18px">&#128206;</button><input type="file" id="files" multiple hidden>
+  <textarea id="task" rows="1" dir="auto" placeholder="Type a task, or press the mic and speak in any language…  (Ctrl+Enter to send)"></textarea>
+  <div class="opts">
+    <label class="t"><input type="checkbox" id="autosend" checked> Send after voice</label>
+    <label class="t" title="Which model runs your tasks">Model <select id="model"><option value="">Auto</option><option value="chat">Chat (light, no tools)</option><option value="fast">Fast (small)</option><option value="main">Main</option><option value="vision">Vision</option><option value="quality">Quality (slow)</option><option value="multi">Multi-model...</option></select></label>
+    <span id="multi" class="t" style="display:none">run on: <label><input type="checkbox" value="fast"> fast</label> <label><input type="checkbox" value="main" checked> main</label> <label><input type="checkbox" value="quality"> quality</label></span>
+  </div>
+  <button class="b pri" id="send">Send</button>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const TOKEN = "__WB_TOKEN__";
+if (location.search) history.replaceState(null, "", location.pathname);
+const $ = (s) => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;                                   // NOTE: model/web text only ever goes in via text nodes, never as markup
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "X-WB-Token": TOKEN, ...(opts.headers || {}) } });
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = { error: t }; }
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+const store = { get(k, d) { try { const v = localStorage.getItem("wb_" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem("wb_" + k, JSON.stringify(v)); } catch {} } };
+let toastT; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 4200); }
+
+/* ---------- settings ---------- */
+for (const [id, def] of [["speakOn", false], ["autosend", true]]) {
+  const el = $("#" + id); el.checked = store.get(id, def); el.addEventListener("change", () => store.set(id, el.checked));
+}
+// model choice is SHARED with the overlay (server-side prefs); localStorage is only the first-paint fallback
+const MODE_TO_SEL = (m) => (m === "auto" ? "" : m);
+function applyPrefs(p) {
+  if (!p) return; const sel = $("#model"); if (document.activeElement === sel) return;
+  sel.value = MODE_TO_SEL(p.mode); document.querySelectorAll("#multi input").forEach((x) => { x.checked = p.multi.includes(x.value); });
+  $("#multi").style.display = p.mode === "multi" ? "inline" : "none"; store.set("model", sel.value);
+}
+function pushPrefs() { const m = $("#model").value || "auto";
+  store.set("model", $("#model").value); $("#multi").style.display = m === "multi" ? "inline" : "none";
+  post("/api/prefs", { mode: m, multi: [...document.querySelectorAll("#multi input:checked")].map((x) => x.value) }).catch((e) => toast(e.message)); }
+$("#model").value = store.get("model", ""); $("#model").addEventListener("change", pushPrefs);
+document.querySelectorAll("#multi input").forEach((x) => x.addEventListener("change", pushPrefs));
+$("#multi").style.display = $("#model").value === "multi" ? "inline" : "none";
+function modelSel() { const m = $("#model").value; if (m !== "multi") return { model: m || null, models: [] };
+  return { model: null, models: [...document.querySelectorAll("#multi input:checked")].map((x) => x.value) }; }
+$("#lang").value = store.get("lang", ""); $("#lang").addEventListener("change", () => store.set("lang", $("#lang").value));
+
+/* ---------- state + feed ---------- */
+const details = {}, mine = new Set(), announced = new Set();
+let sigFeed = "", lastState = null, tab = "view", viewed = null;
+function ts(t) { return t ? new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; }
+
+let ticking = false, tickTimer = null;
+function tick() {                       // refresh NOW (after an action); never starts a second polling chain
+  clearTimeout(tickTimer); return refresh();
+}
+async function refresh() {
+  if (ticking) return; ticking = true;
+  let s;
+  try { s = await api("/api/state"); lastState = s; applyPrefs(s.prefs); showChat(s); }
+  catch (e) { $("#d-ollama").className = "dot bad"; $("#t-ollama").textContent = "UI server unreachable"; ticking = false; tickTimer = setTimeout(refresh, 3000); return; }
+  try {
+    $("#d-ollama").className = "dot " + (s.ollama ? "ok" : "bad"); $("#t-ollama").textContent = s.ollama ? "Ollama running" : "Ollama not running";
+    const ready = s.stt && s.stt_state === "ready";
+    $("#d-stt").className = "dot " + (ready ? "ok" : s.stt && s.stt_state !== "error" ? "" : "bad");
+    $("#t-stt").textContent = !s.stt ? "Voice input: pip install -e \".[voice]\"" : s.stt_state === "loading" ? "Voice model loading (first run downloads)…" : s.stt_state === "error" ? "Voice model error: " + s.stt_error : s.stt_state === "idle" ? "Voice model sleeping (loads when you speak)" : "Voice input ready (" + s.stt_model + ")";
+    await Promise.all(s.jobs.filter((j) => { const d = details[j.id]; return !d || ["queued", "running"].includes(j.status) || d.status !== j.status || (d.answer_en || "") !== (j.answer_en || "") || (d.task_en || "") !== (j.task_en || ""); })
+      .map(async (j) => { try { details[j.id] = await api("/api/job/" + j.id); } catch {} }));        // in parallel, not one after another
+    renderFeed(s.jobs); announce(s.jobs); renderTop(s); renderRequests(s); renderPane();
+  } catch (e) { console.error(e); $("#t-ollama").textContent = "UI error: " + e.message; }          // a render bug is NOT "server unreachable"
+  ticking = false; tickTimer = setTimeout(refresh, (s.requests || []).length ? 700 : 1500);
+}
+function renderFeed(list) {
+  const jobs = [...list].reverse();
+  const sig = jobs.map((j) => { const d = details[j.id] || {}; return j.id + j.status + (d.steps || []).length + (d.result || "").length + (d.task_en || "").length + (d.answer_en || "").length; }).join("|");
+  if (sig === sigFeed) return; sigFeed = sig;
+  const feed = $("#feed"), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  feed.replaceChildren(...(jobs.length ? jobs.map(card) : [h("div", { class: "empty" }, "Nothing yet. Type a task or press the mic and speak, in any language.")]));
+  if (atBottom) feed.scrollTop = feed.scrollHeight;
+}
+function card(j) {
+  const d = details[j.id] || j, steps = d.steps || [];
+  const live = ["queued", "running"].includes(j.status);
+  return h("div", { class: "card" },
+    h("div", { class: "meta" }, h("span", { class: "chip " + j.status }, j.status), ts(j.created),
+      j.used_agent ? "· " + j.used_agent : "", j.used_model ? "· " + j.used_model : "", j.lang ? "· " + j.lang : "",
+      live ? h("button", { class: "b dng", onclick: () => stopJob(j.id) }, "Stop") : null),
+    h("div", { class: "you", dir: "auto" }, (j.via_voice ? "\u{1F3A4} " : "") + j.task),
+    d.task_en ? h("div", { class: "en" }, "EN: " + d.task_en) : null,
+    steps.length ? h("details", { open: live }, h("summary", {}, steps.length + " step" + (steps.length > 1 ? "s" : "")),
+      ...steps.map((s) => h("div", { class: "step" }, (s.agent ? "[" + s.agent + "] " : "") + s.tool + "  " + String(s.result || "").slice(0, 160)))) : null,
+    d.result ? h("div", { class: "ans", dir: "auto" }, d.result) : (live ? h("div", { class: "ans", style: "color:var(--mut)" }, j.status === "queued" ? "Waiting for a free slot…" : "Working…") : null),
+    d.answer_en ? h("div", { class: "en" }, "EN: " + d.answer_en) : null,
+    j.error ? h("div", { class: "err" }, j.error) : null,
+    d.result || (j.outputs || []).length ? h("div", { class: "row" },
+      d.result ? h("button", { class: "b", onclick: () => navigator.clipboard.writeText(d.result).then(() => toast("Copied")) }, "Copy") : null,
+      d.result ? h("button", { class: "b", onclick: () => speakJob(d) }, "🔊 Read aloud") : null,
+      d.result && !d.answer_en && j.lang && !j.lang.startsWith("en") ? h("button", { class: "b", onclick: () => translateJob(j.id) }, "EN translate") : null,
+      ...(j.outputs || []).map((p) => h("button", { class: "b pri", onclick: () => openOutput(p) }, "Open " + p.split("/").pop()))) : null);
+}
+const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+function screenSummary(s) {
+  const a = s.access.screens, n = s.screens, list = [];
+  for (let i = 1; i <= n; i++) if (a === "all" || (Array.isArray(a) && a.includes(i))) list.push(i);
+  return { list, text: !list.length ? "no screens" : list.length === n ? (n === 1 ? "screen 1" : "all screens") : "screen " + list.join("+") };
+}
+let permSig = "";
+function renderTop(s) {
+  const sm = screenSummary(s);
+  $("#permBtn").textContent = "👁 " + sm.text + (s.access.camera ? " · 📷" : "") + (s.observe && s.observe.on ? " · 🧠 learning" : "") + (s.desktop_busy ? " · 🤖 working" : "");
+  const running = s.jobs.filter((j) => ["queued", "running"].includes(j.status)).length, sa = $("#stopAll");
+  sa.disabled = !running; sa.textContent = "⏹ Stop all" + (running ? " (" + running + ")" : "");
+  const par = $("#par"), pm = s.parallel || {}; par.hidden = !pm.message && !(running > 1); par.textContent = pm.message ? "⚠ " + pm.message : "Running " + running + " at once";
+  par.title = "Configured parallel tasks: " + pm.configured + ". Actually seen at the same time: " + (pm.observed == null ? "not enough data yet" : pm.observed);
+}
+let reqSig = "";
+function renderRequests(s) {
+  const rs = s.requests || [], sig = JSON.stringify(rs.map((r) => r.id)); if (sig === reqSig) return; reqSig = sig;
+  document.title = rs.length ? "(" + rs.length + ") Permission needed – Workbench" : "Workbench";
+  $("#req").replaceChildren(...rs.map((r) => h("div", { class: "reqbox" }, h("b", {}, "🔔 Workbench wants to " + r.text),
+    h("button", { class: "b pri", onclick: () => answerReq(r.id, "allow") }, "Allow"),
+    r.kind === "approve" ? h("button", { class: "b", onclick: () => answerReq(r.id, "always") }, "Always allow") : null,
+    h("button", { class: "b dng", onclick: () => answerReq(r.id, "deny") }, "Deny"))));
+}
+async function answerReq(id, decision) { try { await post("/api/requests/answer", { id, decision }); } catch (e) { toast(e.message); } tick(); }
+function cloudRows(c, toggle) {
+  const save = (ch) => post("/api/cloud", ch).then(tick).catch((e) => toast(e.message));
+  const prov = h("select", { onchange: (e) => save(e.target.value === "local" ? { enabled: false } : { provider: e.target.value, enabled: true }) },
+    h("option", { value: "local", selected: !c.on && !c.provider }, "Local only (Ollama, free, private)"),
+    ...(c.providers || []).map((p) => h("option", { value: p, selected: p === c.provider }, p)));
+  const key = h("input", { type: "password", placeholder: c.has_key ? "key saved (paste to replace)" : "paste API key", style: "flex:1;min-width:120px" });
+  const model = h("input", { type: "text", value: c.model || "", placeholder: "model id", style: "flex:1;min-width:120px" });
+  const use = h("select", { onchange: (e) => save({ use_for: e.target.value }) },
+    h("option", { value: "all", selected: c.use_for !== "big" }, "for every task"), h("option", { value: "big", selected: c.use_for === "big" }, "only hard tasks (chat stays local)"));
+  return [
+    h("div", { class: "sec" }, "Brain (model) " + (c.on ? "☁ " + c.provider + " / " + c.model : "💻 local")),
+    h("div", { class: "row" }, prov, use, toggle("On", "", !!c.on, (v) => save({ enabled: v }))),
+    h("div", { class: "row" }, key, model, h("button", { class: "b pri", onclick: () => save({ ...(key.value ? { key: key.value } : {}), model: model.value }) }, "Save"),
+      h("button", { class: "b", onclick: () => post("/api/cloud", { test: true }).then((r) => toast(r.result)).catch((e) => toast(e.message)) }, "Test")),
+    h("div", { class: "empty", style: "padding:4px 0;text-align:left" }, "Free key: Gemini at aistudio.google.com/apikey, Groq at console.groq.com. Tools, apps and files still run on this PC; only the text (and screenshots for vision) go to the provider."),
+  ];
+}
+/* ---------- Connect tab: video engine (real action clips) ---------- */
+function videoEngineRows(v, act) {
+  const key = h("input", { type: "password", placeholder: v.on ? "fal key saved • paste to replace" : "paste your fal.ai key" });
+  const sel = h("select", {}, ...Object.entries(v.presets || {}).map(([k, id]) => h("option", { value: k, selected: v.model === id }, k)),
+    h("option", { value: "", disabled: true }, "or type a fal model id below"));
+  const custom = h("input", { type: "text", placeholder: "custom fal model id (optional)" });
+  const audio = h("input", { type: "checkbox", checked: !!v.audio });
+  return [
+    h("div", { class: "sec" }, "Video engine (real action clips) " + (v.on ? "🎬 " + v.model : "- off")),
+    h("div", { class: "ccard" + (v.on ? " sel" : "") },
+      h("small", {}, "Every story/movie shot becomes a real 5-10 s clip: people run, fight, move hands, camera moves. fal.ai hosts Seedance, Kling, Veo, Wan with one key (pay per second; Seedance 2.0 ~$0.30/s at 720p). Key: fal.ai/dashboard/keys"),
+      h("div", { class: "row" }, key), h("div", { class: "row" }, sel, custom),
+      h("div", { class: "row" }, h("label", { class: "t" }, audio, " sound from the model"),
+        h("button", { class: "b pri", onclick: (e) => act({ action: "video_engine", key: key.value, model: custom.value.trim() || sel.value, audio: audio.checked }, e.target, "Saving…") }, v.on ? "Save" : "Connect"),
+        v.on ? h("button", { class: "b", onclick: (e) => act({ action: "video_engine", off: true }, e.target, "…") }, "Turn off") : null)),
+  ];
+}
+
+/* ---------- Connect tab: brain (cloud model), connectors (MCP), skill packs ---------- */
+let connectPick = null;
+async function renderConnect(data) {
+  const pane = $("#pane");
+  let d = data;
+  if (!d) { pane.replaceChildren(h("div", { class: "empty" }, "Loading…")); try { d = await api("/api/connect"); } catch (e) { pane.replaceChildren(h("div", { class: "err" }, e.message)); return; } }
+  if (tab !== "connect") return;
+  const c = d.cloud, busy = (btn, txt) => { btn.disabled = true; btn.textContent = txt; };
+  const act = async (body, btn, txt) => { if (btn) busy(btn, txt || "Working…"); try { const r = await post("/api/connect", body); toast(r.result); renderConnect(r); } catch (e) { toast(e.message); renderConnect(); } };
+  const pick = connectPick || (c.on ? c.provider : "local");
+  const nice = { local: "💻 Local (Ollama)", gemini: "✨ Google Gemini", openai: "🤖 OpenAI GPT", groq: "⚡ Groq", openrouter: "🔀 OpenRouter", huggingface: "🤗 Hugging Face", custom: "🖥 Own server" };
+  const sub = { local: "free, private, offline", gemini: "free key, strong", openai: "paid API key", groq: "free, very fast", openrouter: "many models", huggingface: "free credits", custom: "LM Studio, vLLM…" };
+  const cards = h("div", { class: "grid2" }, ["local", ...c.providers.map((p) => p.name)].map((n) => {
+    const active = n === "local" ? !c.on : c.on && c.provider === n;
+    return h("div", { class: "ccard" + (n === pick ? " sel" : ""), style: "cursor:pointer", onclick: () => { connectPick = n; renderConnect(d); } },
+      h("div", { class: "top" }, h("span", { class: "nm" }, nice[n] || n), active ? h("span", { class: "badge on" }, "in use") : null), h("small", {}, sub[n] || ""));
+  }));
+  let detail;
+  if (pick === "local") {
+    detail = h("div", { class: "ccard" }, h("small", {}, "Every task runs on your GPU with Ollama. Nothing leaves this PC."),
+      h("div", { class: "row" }, h("button", { class: "b pri", disabled: !c.on, onclick: async (e) => { busy(e.target, "Switching…"); await post("/api/cloud", { enabled: false }); toast("Local models only"); connectPick = null; renderConnect(); } }, c.on ? "Use local only" : "In use")));
+  } else {
+    const p = c.providers.find((x) => x.name === pick) || {};
+    const same = c.provider === pick;
+    const key = h("input", { type: "password", placeholder: same && c.has_key ? "key saved • paste to replace" : "paste your API key" });
+    const cur = same ? c.model || "" : p.default_model || "auto";
+    const model = h("select", { title: "Pick a model (list comes from your key)" }, h("option", { value: "auto", selected: cur === "auto" }, "auto: best that works for my key"),
+      ...(cur && cur !== "auto" ? [h("option", { value: cur, selected: true }, cur)] : []), h("option", { value: "" , disabled: true }, "loading list…"));
+    const fillModels = async (k) => {
+      try {
+        const r = await post("/api/cloud/models", { provider: pick, ...(k ? { key: k } : {}) });
+        const list = r.models || [];
+        model.replaceChildren(h("option", { value: "auto", selected: cur === "auto" }, "auto: best that works for my key"),
+          ...(cur && cur !== "auto" && !list.includes(cur) ? [h("option", { value: cur, selected: true }, cur)] : []),
+          ...list.map((m) => h("option", { value: m, selected: m === cur }, m)),
+          ...(list.length ? [] : [h("option", { value: "", disabled: true }, "no list yet: paste the key")]));
+      } catch (e) { toast(e.message); }
+    };
+    fillModels();
+    key.addEventListener("change", () => { if (key.value.trim().length > 10) fillModels(key.value.trim()); });
+    const url = pick === "custom" ? h("input", { type: "text", value: same ? c.base_url || "" : "http://localhost:1234/v1", placeholder: "server URL …/v1" }) : null;
+    const use = h("select", {}, h("option", { value: "all", selected: c.use_for !== "big" }, "every task"), h("option", { value: "big", selected: c.use_for === "big" }, "only hard tasks"));
+    const go = h("button", { class: "b pri", onclick: async () => {
+      if (!key.value && !(same && c.has_key) && pick !== "custom") { toast("Paste the API key first"); key.focus(); return; }
+      busy(go, "Connecting…");
+      try {
+        await post("/api/cloud", { provider: pick, enabled: true, use_for: use.value, model: model.value, ...(key.value ? { key: key.value } : {}), ...(url ? { base_url: url.value } : {}) });
+        const t = await post("/api/cloud", { test: true, best: !model.value || model.value.toLowerCase() === "auto" }); toast(t.result); connectPick = null;
+      } catch (e) { toast(e.message); }
+      renderConnect();
+    } }, same && c.on ? "Save & test" : "Connect & test");
+    detail = h("div", { class: "ccard sel" },
+      h("small", {}, "Get a key: " + (p.get || "")),
+      h("small", {}, "Can do: " + (p.can || []).join(", ") + ". Anything it cannot do runs locally."),
+      h("div", { class: "row" }, key), h("div", { class: "row" }, model, ...(url ? [url] : [])),
+      h("div", { class: "row" }, h("span", { class: "t" }, "Use it for"), use, go),
+      h("small", {}, "Apps, files, browser and video tools still run on THIS PC; only the text (and screenshots when it looks at the screen) go to the provider. If the internet drops, it falls back to local."));
+  }
+  const conn = (x) => {
+    const key = x.key && !x.added ? h("input", { type: "password", placeholder: x.key }) : null;
+    return h("div", { class: "ccard" },
+      h("div", { class: "top" }, h("span", { class: "nm" }, x.name), x.added ? h("span", { class: "badge on" }, "connected" + (x.tools ? " · " + x.tools + " tools" : "")) : h("span", { class: "badge off" }, x.group === "free" ? "free" : "needs key")),
+      h("small", {}, x.why + (x.needs ? " · needs " + x.needs : "")), x.key && !x.added && x.get ? h("small", {}, "Key: " + x.get) : null,
+      h("div", { class: "row" }, key, x.added
+        ? h("button", { class: "b", onclick: (e) => act({ action: "connector_remove", name: x.name }, e.target, "Removing…") }, "Remove")
+        : h("button", { class: "b pri", onclick: (e) => { if (key && !key.value) { toast("Paste " + x.key + " first"); key.focus(); return; } act({ action: "connector_add", preset: x.name, keys: key ? { [x.key]: key.value } : {} }, e.target, "Connecting…"); } }, "Connect")));
+  };
+  const cname = h("input", { type: "text", placeholder: "name" }), ccmd = h("input", { type: "text", placeholder: "command (npx -y …) or https:// URL" });
+  const src = h("input", { type: "text", placeholder: "GitHub link or folder/.zip with SKILL.md files" });
+  const added = d.connectors.filter((x) => x.added), rest = d.connectors.filter((x) => !x.added);
+  pane.replaceChildren(
+    h("div", { class: "sec" }, "Brain (which model thinks)"), cards, detail,
+    ...videoEngineRows(d.video || { on: false, presets: {} }, act),
+    h("div", { class: "sec" }, "Connected services (" + added.length + ")"), ...(added.length ? added.map(conn) : [h("small", { class: "t" }, "None yet: pick one below.")]),
+    h("div", { class: "sec" }, "Add a service"), ...rest.map(conn),
+    h("div", { class: "ccard" }, h("div", { class: "nm" }, "Custom connector (any MCP server)"),
+      h("div", { class: "row" }, cname, ccmd, h("button", { class: "b pri", onclick: (e) => { const v = ccmd.value.trim(); if (!cname.value || !v) { toast("Name and command/URL"); return; } act({ action: "connector_add", name: cname.value.trim(), ...(v.startsWith("http") ? { url: v } : { command: v }) }, e.target, "Connecting…"); } }, "Add"))),
+    h("div", { class: "sec" }, "Skill packs (" + d.packs.length + ")"),
+    h("div", { class: "ccard" }, h("div", { class: "row" }, src, h("button", { class: "b pri", onclick: (e) => { if (!src.value.trim()) { toast("Paste a link first"); return; } act({ action: "skillpack_import", source: src.value.trim() }, e.target, "Importing…"); } }, "Import")),
+      h("small", {}, "Or say in chat: \"ek skill bana do jo …\" and it writes a new pack itself.")),
+    h("div", { class: "grid2" }, d.packs.map((p) => h("div", { class: "ccard", title: p.description }, h("div", { class: "nm" }, p.name), h("small", {}, p.description.slice(0, 80))))));
+}
+/* ---------- Examples: ready prompts (Use = put it in the message box, edit, send) ---------- */
+const EXAMPLES = [
+  ["🎬 Animated movie", [
+    ["Emotional animated movie (4 parts)", "Ek animated movie banao 4 parts mein, Urdu mein, male voice, vertical.\nKahani: Ali (19 saal, gol chashma, laal hoodie) Lahore mein rehta hai, Valorant tournament jeetna chahta hai, lekin tournament se ek raat pehle uska PC jal jata hai. Uski behen Sana (pink dupatta) chupke se apna laptop bech deti hai.\nMood: emotional, ending happy. Har part cliffhanger pe khatam ho."],
+    ["Kids cartoon (3 parts)", "Bachon ke liye cartoon story banao, 3 parts, Hindi mein, female voice.\nEk chhota robot \"Tinku\" (neela, ek aankh badi) jo jungle mein raasta bhool jata hai, ek bandar \"Golu\" (peeli topi) uski madad karta hai.\nFunny aur sweet, aakhir mein dosti ka sabaq - lekin moral seedha mat bolna, kahani se samajh aaye."],
+    ["Anime action (2 parts)", "Anime style short film, 2 parts, English narration, vertical.\nA girl samurai \"Hana\" (white kimono, red scarf, broken sword) protects her village from a shadow demon at night in the rain.\nEpic, fast, dramatic lighting. Part 2 ends with her final strike."],
+    ["Realistic drama (3 parts)", "Realistic cinematic story, 3 parts, Urdu, male voice.\nKarachi ka ek rickshaw driver (50 saal, safed daarhi, purani jacket) ko raat ko rickshaw mein ek bag milta hai jisme bohot paisa hai.\nTense, phir emotional. Real lage, cartoon nahi."],
+    ["Horror short (1 part)", "Ek horror story banao, 1 part, Urdu, vertical, realistic look.\nPurani haveli mein raat ko ek ladki (20 saal, safed shalwar kameez, haath mein lantern) apne dada ki diary dhoondhti hai.\nDarawni, slow build-up, aakhri shot mein twist."],
+    ["Continue a series", "Raat Baaki wali story ka agla part banao"],
+  ]],
+  ["🎮 Gameplay editing", [
+    ["Montage of all kills (1.5 min)", "Is video ka montage banao: sirf action wale clips, saare kills, buy phase aur round end kaat do, 1.5 min, title 'VALORANT HIGHLIGHTS'"],
+    ["Montage with your guidance", "(📎 attach the clip) Is video ka 1 min montage banao. Sheriff wale kills aur A site ka clutch zaroor rakhna, pistol round aur deaths mat dalna. Title: 'SHERIFF ONLY', vertical for Shorts."],
+    ["Guided full edit", "(📎 attach the clip) Poori video edit karo lekin 2:10 se 2:40 wala fight sabse zyada highlight karo, title 'CLUTCH OR KICK', captions Urdu mein."],
+    ["Vertical Short (45 s)", "Is gameplay ka 45 second ka vertical Short banao YouTube Shorts ke liye, best kills, hype title"],
+    ["Best 15 seconds", "Is video ka best 15 sec ka short banao, captions ke saath"],
+    ["Last 20 seconds", "Is video ke last 20 sec ka short banao"],
+    ["Full video, no cuts", "Poori video edit karo, cut mat karo, gaming color grade aur zoom on kills"],
+  ]],
+  ["😎 Me in the video", [
+    ["Reacting avatar", "Meri photo ko gaming cartoon bana ke video mein left side pe dalo, har kill pe react kare"],
+    ["Cartoon avatar only", "Meri photo se cartoon avatar banao (gaming style)"],
+    ["Commentary with my face", "Is video pe commentary script likho Urdu mein, apni awaz mein laga do aur meri photo talking bubble mein"],
+  ]],
+  ["📤 Publish", [
+    ["Upload-ready pack", "Isko upload ready bana do: thumbnail, 3 titles, description with chapters, tags, Urdu/English mix"],
+    ["Thumbnail only", "Is video ke liye ek bold thumbnail banao: 'ACE ON BIND', best kill frame"],
+  ]],
+  ["🌍 Dub & voice", [
+    ["Dub to Urdu", "Ye video Urdu mein dub karo, natural male voice, original awaz halki rakho"],
+    ["My script on a video", "Is video pe meri script laga do:\n[0:00] Assalam o alaikum dosto!\n[0:05] Ab dekho ye clutch."],
+    ["Download + dub", "Is link ki video download karo aur Hindi mein dub karo: <paste link>"],
+  ]],
+  ["📰 News & research", [
+    ["Today's news", "Aaj ki taza khabar Pakistan cricket, sources aur dates ke saath"],
+    ["Latest price", "Latest iPhone price in Pakistan right now, 3 shops compare karo"],
+    ["Research guide", "Best budget gaming mouse under 10000 PKR, research karo aur guide bana do with sources"],
+  ]],
+  ["🖥 PC & apps", [
+    ["Liked songs", "Liked songs lagao"],
+    ["Open app in background", "Notepad kholo aur likho: aaj ka kaam - montage, thumbnail, upload"],
+    ["Batch files with code", "Exports folder ki saari mp4 videos 720p mein convert kar do (python se)"],
+  ]],
+  ["🔌 Setup by chat", [
+    ["Connect Gemini", "Gemini laga do, key: <paste key>"],
+    ["Add a connector", "GitHub connect kar do, token ghp_<paste>"],
+    ["Import skills", "Ye skills add karo: https://github.com/anthropics/skills"],
+    ["Which tools for X", "Kaunsa open-source tool real motion video ke liye best hai mere PC pe?"],
+  ]],
+];
+function renderExamples() {
+  const use = (text) => { const t = $("#task"); t.value = text; autosize(); t.focus(); toast("Put in the message box: edit it, then Send"); };
+  const blocks = EXAMPLES.map(([group, items]) => h("div", {},
+    h("div", { class: "sec" }, group),
+    ...items.map(([title, text]) => h("div", { class: "ccard" },
+      h("div", { class: "top" }, h("span", { class: "nm" }, title)),
+      h("small", { style: "white-space:pre-wrap" }, text),
+      h("div", { class: "row" },
+        h("button", { class: "b pri", onclick: () => use(text) }, "Use"),
+        h("button", { class: "b", onclick: () => navigator.clipboard.writeText(text).then(() => toast("Copied")).catch(() => use(text)) }, "Copy"))))));
+  $("#pane").replaceChildren(
+    h("div", { class: "empty", style: "padding:6px 0;text-align:left" },
+      "Ready prompts. Use = put it in the message box (change names, language, length), then Send. Attach your clip with 📎 for video edits."),
+    ...blocks);
+}
+
+/* ---------- chats: separate conversations ---------- */
+let lastSession = "";
+function showChat(s) {
+  const cur = (s.sessions || []).find((x) => x.id === s.session) || { title: "Main chat" };
+  $("#chatBtn").textContent = "💬 " + (cur.title || "New chat");
+  if (lastSession && lastSession !== s.session) { $("#feed").replaceChildren(); }      // another chat: its own messages only
+  lastSession = s.session;
+}
+function ago(ts) { if (!ts) return ""; const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 1 ? "now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
+function renderChats(s) {
+  const act = async (body, msg) => { try { await post("/api/sessions", body); for (const k in details) delete details[k]; if (msg) toast(msg); tick(); } catch (e) { toast(e.message); } };
+  const rows = (s.sessions || []).map((c) => {
+    const on = c.id === s.session;
+    return h("div", { class: "ccard" + (on ? " sel" : "") },
+      h("div", { class: "top" }, h("span", { class: "nm", style: "cursor:pointer", onclick: () => on || act({ action: "switch", id: c.id }, "Opened: " + (c.title || "chat")) }, c.title || "New chat"),
+        on ? h("span", { class: "badge on" }, "open") : h("span", { class: "t" }, ago(c.last))),
+      h("div", { class: "row" },
+        on ? null : h("button", { class: "b pri", onclick: () => act({ action: "switch", id: c.id }, "Opened") }, "Open"),
+        h("button", { class: "b", onclick: () => { const t = prompt("Name this chat", c.title || ""); if (t !== null) act({ action: "rename", id: c.id, title: t }); } }, "Rename"),
+        c.id === "main" ? null : h("button", { class: "b", onclick: () => { if (confirm("Remove this chat from the list? (its files stay in exports/)")) act({ action: "delete", id: c.id }, "Chat removed"); } }, "Delete")));
+  });
+  $("#pane").replaceChildren(
+    h("div", { class: "row" }, h("button", { class: "b pri", onclick: () => act({ action: "new" }, "New chat started") }, "+ New chat")),
+    h("div", { class: "empty", style: "padding:6px 0;text-align:left" }, "Each chat is separate: follow-ups and history stay inside it (the floating mic uses the open chat)."),
+    ...rows);
+}
+function renderPerms(s, force) {
+  const sig = JSON.stringify([s.access, s.screens, s.observe, s.desktop_busy, s.parallel, s.cloud]); if (!force && sig === permSig) return; permSig = sig;
+  const a = s.access, sm = screenSummary(s), pane = $("#pane");
+  const shareSet = (list) => post("/api/access", { screens: list.length ? (list.length === s.screens ? "all" : list) : "none" }).then(tick).catch((e) => toast(e.message));
+  const rows = [];
+  for (let n = 1; n <= s.screens; n++) {
+    const on = sm.list.includes(n), work = on && s.desktop_busy;
+    rows.push(h("div", { class: "scrrow" }, h("span", { class: "badge " + (work ? "work" : on ? "on" : "off") }, work ? "🤖 working" : on ? "👁 visible" : "⛔ private"),
+      h("span", { class: "nm" }, "Screen " + n + (n === 1 ? " (main)" : "")),
+      h("button", { class: "b" + (on ? "" : " pri"), onclick: () => shareSet(on ? sm.list.filter((x) => x !== n) : [...sm.list, n].sort()) }, on ? "Stop sharing" : "Share")));
+  }
+  const toggle = (label, hint, checked, onchange) => h("label", { class: "prow" }, h("input", { type: "checkbox", checked, onchange: (e) => onchange(e.target.checked) }), h("span", {}, label, h("small", {}, hint)));
+  const perm = (key, label, hint) => toggle(label, hint, a.perms[key], (v) => post("/api/perms", { perms: { [key]: v } }).then(tick).catch((e) => toast(e.message)));
+  const o = s.observe || { on: false, screen: 1, learned: 0 };
+  const sel = h("select", { onchange: (e) => post("/api/observe", { screen: +e.target.value }).then(tick) });
+  for (let n = 1; n <= s.screens; n++) sel.appendChild(h("option", { value: n, selected: n === o.screen }, "screen " + n));
+  pane.replaceChildren(
+    h("div", { class: "sec" }, "Screens the assistant can see"), ...rows,
+    h("div", { class: "row" }, h("button", { class: "b", onclick: () => shareSet(Array.from({ length: s.screens }, (_, i) => i + 1)) }, "Share all"), h("button", { class: "b", onclick: () => shareSet([]) }, "Share none")),
+    h("div", { class: "sec" }, "What it may do"),
+    toggle("Camera", "Look through your webcam when a task needs it", a.camera, (v) => post("/api/access", { camera: v }).then(tick)),
+    perm("control", "Control mouse & keyboard", "Click, type and open apps on your PC (desktop programs)"),
+    perm("browser", "Use the agent browser", "Its own Chrome window; works while you use another screen"),
+    perm("custom_tools", "Build and run its own tools", "Searches the web first, then writes a tool and uses it"),
+    perm("confirm_send", "Ask me before sending / posting", "Pauses on Send, Post, Submit, Delete… until you press Allow. Off = fully trusted"),
+    ...cloudRows(s.cloud || { on: false, providers: [] }, toggle),
+    h("div", { class: "sec" }, "Learn how I reply"),
+    toggle("Learn from my screen", "Reads your chats every ~45 s and keeps only the text of your replies (screenshots are deleted)", o.on, (v) => post("/api/observe", { on: v }).then(tick)),
+    h("div", { class: "row" }, "Screen to watch:", sel, h("span", { class: "t" }, o.learned + " replies learned"), h("button", { class: "b", onclick: () => post("/api/observe", { forget: true }).then(tick) }, "Forget")),
+    h("div", { class: "sec" }, "Agent browser (works in the background)"),
+    h("div", { class: "row" },
+      h("button", { class: "b", onclick: () => post("/api/browser/open").then((r) => toast(r.result)).catch((e) => toast(e.message)) }, "Open agent browser"),
+      h("button", { class: "b pri", title: "Copies your Chrome sign-ins so it is already logged in to LinkedIn, Upwork, Gmail…", onclick: cloneLogins }, "Use my Chrome logins")),
+    h("div", { class: "empty", style: "padding:10px 0;text-align:left" }, "Parallel tasks: set " + s.parallel.configured + (s.parallel.observed != null ? ", seen " + s.parallel.observed + " at once" : "") + ". Run speed.bat to find the best number for your GPU."));
+}
+async function cloneLogins() {
+  try {
+    let r = await post("/api/browser/clone", {});
+    if (/Chrome is open/.test(r.result) && confirm("Chrome must be closed to copy your logins. Close it now? (Reopen your tabs with Ctrl+Shift+T.)")) r = await post("/api/browser/clone", { close_chrome: true });
+    toast(r.result);
+  } catch (e) { toast(e.message); }
+}
+async function translateJob(id) { toast("Translating..."); try { await api("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); delete details[id]; sigFeed = ""; tick(); } catch (e) { toast(e.message); } }
+async function stopJob(id) { try { await api("/api/stop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); } catch (e) { toast(e.message); } tick(); }
+
+/* ---------- speaking (browser voices: works for languages Windows' console voice lacks) ---------- */
+function scriptGuess(t) { if (/[؀-ۿ]/.test(t)) return $("#lang").value || "ur"; if (/[ऀ-ॿ]/.test(t)) return "hi"; return $("#lang").value || "en"; }
+function pickVoice(code) {
+  const c = (code || "en").toLowerCase().slice(0, 2), vs = speechSynthesis.getVoices();
+  return vs.find((v) => v.lang.toLowerCase().startsWith(c) && !v.localService) || vs.find((v) => v.lang.toLowerCase().startsWith(c)) || null;
+}
+function speak(text, code) {
+  if (!("speechSynthesis" in window)) { toast("This browser cannot speak."); return false; }
+  speechSynthesis.cancel(); const v = pickVoice(code);
+  if (!v && code && !code.startsWith("en")) { toast("No \"" + code + "\" voice in this browser. Edge usually has more; or add the language's speech pack in Windows settings."); return false; }
+  const u = new SpeechSynthesisUtterance(text); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+  speechSynthesis.speak(u); return true;
+}
+function speakJob(d) { const text = d.spoken || d.result || ""; if (text) speak(text, d.lang || scriptGuess(text)); }
+function announce(list) {
+  for (const j of list) {
+    if (!mine.has(j.id) || announced.has(j.id) || !["done", "failed", "stopped"].includes(j.status)) continue;
+    announced.add(j.id); const d = details[j.id] || j;
+    if (j.status === "done" && $("#speakOn").checked) speak(d.spoken || d.result || "", d.lang || scriptGuess(d.result || ""));
+  }
+}
+
+/* ---------- sending ---------- */
+async function submit(opts = {}) {
+  const ta = $("#task"), task = ta.value.trim(); if (!task) return;
+  ta.value = ""; autosize();
+  try {
+    const r = await api("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ task, ...modelSel(), lang: opts.lang || null, via_voice: !!opts.via_voice }) });
+    mine.add(r.id); sigFeed = ""; tick(); if (r.ack && $("#speakOn").checked) speak(r.ack, opts.lang || scriptGuess(task));
+  } catch (e) { toast(e.message); ta.value = task; }
+}
+function autosize() { const t = $("#task"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; }
+async function uploadFiles(list) {
+  const names = [];
+  for (const f of list) {
+    $("#micState").textContent = "Uploading " + f.name.slice(0, 18) + "...";
+    try { const r = await api("/api/upload?name=" + encodeURIComponent(f.name), { method: "POST", body: f }); names.push(r.path); }
+    catch (e) { alert("Upload failed: " + e.message); }
+  }
+  $("#micState").textContent = "";
+  if (names.length) { const t = $("#task"); t.value = (t.value ? t.value + " " : "") + names.map((n) => "[file: " + n + "]").join(" ") + " "; autosize(); t.focus(); }
+}
+$("#attach").onclick = () => $("#files").click();
+$("#files").onchange = (e) => { uploadFiles([...e.target.files]); e.target.value = ""; };
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]); });
+$("#task").addEventListener("input", autosize);
+$("#task").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
+$("#send").addEventListener("click", () => { if (dictating) stopDictate(); submit(dictLang ? { lang: dictLang } : {}); dictLang = null; });
+
+/* ---------- microphone: always listening. Talk any time, even while it works; each pause ends one utterance ---------- */
+let live = null, txChain = Promise.resolve(), dictating = false, dictLang = null, liveByDictate = false;
+function setMicUI(state) { const m = $("#mic"); m.classList.toggle("rec", state === "on"); m.title = state === "on" ? "Listening: just talk. Click to turn off." : "Click to start always-on listening"; $("#micState").textContent = state === "on" ? "Listening…" : "Mic off"; }
+async function startLive() {
+  if (live) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch { toast("Microphone is blocked. Allow it with the icon in the address bar."); store.set("live", false); return; }
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); ac.resume(); const an = ac.createAnalyser(); an.fftSize = 1024;
+  ac.createMediaStreamSource(stream).connect(an); const buf = new Float32Array(an.fftSize);
+  const L = { stream, ac, floor: 0.008, mr: null, chunks: [], heard: false, voiced: 0, lastLoud: 0, recStart: 0, off: false };
+  const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+  function begin() {
+    L.chunks = []; L.heard = false; L.voiced = 0; L.recStart = performance.now();
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : {}); L.mr = mr;
+    mr.ondataavailable = (e) => e.data.size && L.chunks.push(e.data);
+    mr.onstop = () => { const keep = L.keep, blob = new Blob(L.chunks, { type: mr.mimeType || "audio/webm" }); L.keep = false; if (!L.off) begin(); if (keep) queueTranscribe(blob); };
+    mr.start(250);
+  }
+  function endUtterance(keep) { L.keep = keep; if (L.mr && L.mr.state !== "inactive") L.mr.stop(); }
+  L.iv = setInterval(() => {
+    an.getFloatTimeDomainData(buf); let sum = 0; for (const x of buf) sum += x * x; const rms = Math.sqrt(sum / buf.length), now = performance.now();
+    $("#mic").style.setProperty("--lvl", Math.min(1, rms * 12));
+    if (dictating) $("#dictate").style.setProperty("--lvl", Math.min(1, rms * 12));
+    const talking = rms > Math.max(0.015, L.floor * 3.5);
+    if (speechSynthesis.speaking) { L.heard = false; L.voiced = 0; return; }          // don't hear our own voice
+    if (!talking) L.floor = L.floor * 0.97 + rms * 0.03;                               // adapt to room noise
+    if (talking) { L.heard = true; L.voiced += 100; L.lastLoud = now; }
+    if (L.heard && now - L.lastLoud > 1400) endUtterance(L.voiced >= 400);            // pause = done; ignore coughs/clicks
+    else if (!L.heard && now - L.recStart > 20000) endUtterance(false);               // keep recordings small
+    else if (L.heard && now - L.recStart > 45000) endUtterance(true);
+  }, 100);
+  L.stop = () => { L.off = true; clearInterval(L.iv); if (L.mr && L.mr.state !== "inactive") L.mr.stop(); stream.getTracks().forEach((t) => t.stop()); ac.close(); $("#mic").style.setProperty("--lvl", 0); };
+  live = L; begin(); setMicUI("on");
+}
+function stopLive() { if (live) { live.stop(); live = null; } setMicUI("off"); }
+function queueTranscribe(blob) { txChain = txChain.then(() => transcribe(blob)).catch(() => {}); }
+async function transcribe(blob) {
+  $("#micState").textContent = "Transcribing…";
+  try {
+    const l = $("#lang").value, r = await api("/api/transcribe" + (l ? "?lang=" + l : ""), { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob });
+    if (!r.text) return;
+    toast("Heard (" + (r.language_name || r.language) + "): " + r.text.slice(0, 80));
+    if (dictating) { typeAtCursor(r.text); dictLang = r.language || dictLang; }
+    else if ($("#autosend").checked) { $("#task").value = r.text; autosize(); await submit({ lang: r.language, via_voice: true }); }
+    else { const t = $("#task"); t.value = (t.value ? t.value + " " : "") + r.text; autosize(); }
+  } catch (e) { toast(e.message); } finally { if (live) setMicUI("on"); if (dictating) $("#micState").textContent = "Typing by voice…"; }
+}
+$("#mic").addEventListener("click", () => { if (dictating) stopDictate(); if (live) { stopLive(); store.set("live", false); } else { startLive(); store.set("live", true); } });
+
+/* ---------- type by voice: speak, the words are typed into the box, nothing is sent ---------- */
+function typeAtCursor(text) {
+  const t = $("#task"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? t.value.length;
+  const before = t.value.slice(0, a), after = t.value.slice(b);
+  const add = (before && !/\s$/.test(before) ? " " : "") + text.trim() + (after && !/^\s/.test(after) ? " " : "");
+  t.value = before + add + after;
+  const pos = (before + add).length; t.setSelectionRange(pos, pos); autosize();
+}
+async function startDictate() {
+  if (live) { liveByDictate = false; } else { await startLive(); liveByDictate = true; }
+  if (!live) return;                                        // microphone blocked
+  dictating = true; dictLang = null;
+  $("#dictate").classList.add("on"); $("#micState").textContent = "Typing by voice…";
+  toast("Speak: your words are typed into the box. Click 🎙 again to stop, then edit / attach / Send.");
+}
+function stopDictate() {
+  dictating = false; $("#dictate").classList.remove("on"); $("#dictate").style.setProperty("--lvl", 0);
+  if (liveByDictate) { txChain.then(() => { if (!dictating) stopLive(); }); liveByDictate = false; }   // finish the last phrase first
+  else setMicUI(live ? "on" : "off");
+  $("#task").focus();
+}
+$("#dictate").addEventListener("click", () => { if (dictating) stopDictate(); else startDictate(); });
+window.addEventListener("beforeunload", () => stopLive());
+
+/* ---------- right pane ---------- */
+$("#permBtn").addEventListener("click", () => { tab = "perms"; document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === "perms")); $("#side").classList.add("show"); renderPane(true); });
+$("#newChat").addEventListener("click", async () => { try { await post("/api/sessions", { action: "new" }); for (const k in details) delete details[k]; toast("New chat started (the old one is in Chats)"); tick(); } catch (e) { toast(e.message); } });
+$("#stopAll").addEventListener("click", async () => { try { toast((await post("/api/stop", { all: true })).result); } catch (e) { toast(e.message); } tick(); });
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b)); if (tab === "lib") libLoad(); if (tab === "files") filesLoad(); renderPane(true); }));
+function openTab(name) { tab = name; document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === name)); $("#side").classList.add("show"); renderPane(true); }
+$("#connectBtn").addEventListener("click", () => openTab("connect"));
+$("#chatBtn").addEventListener("click", () => openTab("chats"));
+$("#examplesBtn").addEventListener("click", () => openTab("examples"));
+$("#toggleSide").addEventListener("click", () => $("#side").classList.toggle("show"));
+let paneSig = "";
+function renderPane(force) {
+  const s = lastState; if (!s) return; const pane = $("#pane");
+  if (tab === "view") { if (force || paneSig !== "view:" + viewed) { paneSig = "view:" + viewed; if (!viewed) pane.replaceChildren(h("div", { class: "empty" }, "Files and dashboards the assistant makes open here.")); } return; }
+  if (tab === "lib") { renderLib(force || paneSig !== "lib"); paneSig = "lib"; return; }
+  if (tab === "files") { renderFiles(force || paneSig !== "files"); paneSig = "files"; return; }
+  if (tab === "perms") { renderPerms(s, force || paneSig !== "perms"); paneSig = "perms"; return; }
+  if (tab === "connect") { if (force || paneSig !== "connect") { paneSig = "connect"; renderConnect(); } return; }
+  if (tab === "examples") { if (force || paneSig !== "examples") { paneSig = "examples"; renderExamples(); } return; }
+  if (tab === "chats") { const sig = "chats:" + JSON.stringify([s.session, s.sessions]); if (force || paneSig !== sig) { paneSig = sig; renderChats(s); } return; }
+  const sig = tab + JSON.stringify(tab === "dash" ? s.dashboards : tab === "agents" ? [s.agents, s.proposals] : s.tools);
+  if (!force && sig === paneSig) return; paneSig = sig;
+  if (tab === "dash") pane.replaceChildren(...(s.dashboards.length ? s.dashboards.map((d) => h("div", { class: "li" }, h("b", {}, d.path.split("/").pop()), h("span", {}, new Date(d.mtime * 1000).toLocaleString()), h("div", { class: "row" }, h("button", { class: "b pri", onclick: () => openOutput(d.path) }, "Open")))) : [h("div", { class: "empty" }, "No dashboards yet. Ask for a report, a comparison or a chart.")]));
+  if (tab === "agents") pane.replaceChildren(
+    ...(s.proposals.length ? [h("b", {}, "Waiting for your approval")] : []),
+    ...s.proposals.map((p) => h("div", { class: "li" }, h("b", {}, p.name + (p.replaces ? " (revision)" : "")), h("span", {}, p.description),
+      h("div", { class: "row" }, h("button", { class: "b pri", onclick: () => agentAct("approve", p.name) }, "Approve"), h("button", { class: "b dng", onclick: () => agentAct("reject", p.name) }, "Reject")))),
+    h("b", {}, "Active agents"), ...s.agents.map((a) => h("div", { class: "li" }, h("b", {}, a.name), h("span", {}, a.description))));
+  if (tab === "tools") pane.replaceChildren(...(s.tools.length ? s.tools.map((t) => h("div", { class: "li" }, h("b", {}, "custom_" + t.name + (t.enabled ? "" : "  (off)")), h("span", {}, t.description))) : [h("div", { class: "empty" }, "No custom tools yet. When a task needs one, the assistant searches the web, builds it, then uses it. Review the code with: wb tools show <name>")]));
+}
+
+let libItems = [], libBusy = "", libTimer = null;
+async function libLoad() { try { libItems = (await api("/api/library")).items; } catch (e) { return; } if (tab === "lib") renderLib(true); libPoll(); }
+function libPoll() { clearTimeout(libTimer); if (tab === "lib" && libItems.some((i) => i.status === "summarizing")) libTimer = setTimeout(libLoad, 3000); }
+async function libUpload(list) {
+  for (const f of list) {
+    libBusy = "Importing " + (f.webkitRelativePath || f.name) + " ..."; renderLib(true);
+    try { const r = await api("/api/library/upload?name=" + encodeURIComponent(f.webkitRelativePath || f.name), { method: "POST", body: f });
+      const bad = r.added.filter((a) => a.status === "failed"); toast("Added " + (r.added.length - bad.length) + " item(s)" + (bad.length ? ", " + bad.length + " failed: " + bad[0].error : "")); }
+    catch (e) { toast(f.name + ": " + e.message); }
+  }
+  libBusy = ""; libLoad();
+}
+async function libText() {
+  const t = $("#libText").value, title = $("#libTitle").value; if (!t.trim()) return toast("Paste some text first");
+  try { await post("/api/library/text", { title, text: t }); $("#libText").value = ""; $("#libTitle").value = ""; toast("Saved to your knowledge"); } catch (e) { toast(e.message); } libLoad();
+}
+async function libDel(name) { if (!confirm("Remove '" + name + "' from the knowledge library?")) return; try { await post("/api/library/delete", { name }); } catch (e) { toast(e.message); } libLoad(); }
+function pickFiles(opts) { const i = h("input", { type: "file", multiple: true }); if (opts.dir) i.webkitdirectory = true; if (opts.accept) i.accept = opts.accept; i.onchange = () => libUpload([...i.files]); i.click(); }
+function renderLib(force) {
+  const pane = $("#pane"); if (!force) return;
+  const keep = { t: ($("#libText") || {}).value || "", n: ($("#libTitle") || {}).value || "" };
+  const drop = h("div", { class: "li", style: "border:1px dashed var(--line);border-radius:8px;padding:10px;text-align:center" }, "Drop files here, or use the buttons");
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); });
+  drop.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files.length) libUpload([...e.dataTransfer.files]); });
+  const ta = h("textarea", { id: "libText", rows: 5, placeholder: "...or paste any text, notes, instructions about you, a long article", style: "width:100%;box-sizing:border-box" });
+  const ti = h("input", { id: "libTitle", placeholder: "Title (optional)", style: "width:100%;box-sizing:border-box;margin-top:6px" });
+  ta.value = keep.t; ti.value = keep.n;
+  pane.replaceChildren(
+    h("b", {}, "Knowledge: everything here is readable by the assistant"),
+    h("div", { class: "row" },
+      h("button", { class: "b pri", onclick: () => pickFiles({ accept: ".zip" }) }, "Import ChatGPT export (.zip)"),
+      h("button", { class: "b", onclick: () => pickFiles({}) }, "Add files (PDF, DOCX, TXT, MD, CSV...)"),
+      h("button", { class: "b", onclick: () => pickFiles({ dir: true }) }, "Add a folder")),
+    ...(libBusy ? [h("div", { class: "li" }, h("span", {}, libBusy))] : []), drop, ta, ti,
+    h("div", { class: "row" }, h("button", { class: "b pri", onclick: libText }, "Save text")),
+    h("span", { style: "color:var(--mut);font-size:12.5px" }, "Re-importing a newer ChatGPT export only adds new/changed chats (several zips are fine). Long documents are split into searchable parts and summarised locally. The assistant sees matching parts automatically, or reads a whole item on request."),
+    h("b", {}, libItems.length ? "In your library (" + libItems.length + ")" : "Nothing added yet"),
+    ...libItems.map((i) => h("div", { class: "li" }, h("b", {}, i.name + "  [" + i.kind + "]"),
+      h("span", {}, (i.status === "summarizing" ? "Summarising... " : "") + (i.summary || "").slice(0, 400) + (i.error ? "  (" + i.error + ")" : "")),
+      h("div", { class: "row" }, h("button", { class: "b dng", onclick: () => libDel(i.name) }, "Remove")))));
+}
+async function agentAct(kind, name) { try { await api("/api/agents/" + kind, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }); toast(kind + "d " + name); tick(); } catch (e) { toast(e.message); } }
+
+function parseCSV(t) { const rows = []; let r = [], c = "", q = false; for (let i = 0; i < t.length; i++) { const ch = t[i];
+  if (q) { if (ch === '"' && t[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; }
+  else if (ch === '"') q = true; else if (ch === ",") { r.push(c); c = ""; } else if (ch === "\n") { r.push(c); rows.push(r); r = []; c = ""; } else if (ch !== "\r") c += ch; }
+  if (c || r.length) { r.push(c); rows.push(r); } return rows.slice(0, 500); }
+let fileFolders = [];
+async function filesLoad() { try { fileFolders = (await api("/api/files")).folders; } catch (e) { toast(e.message); return; } if (tab === "files") renderFiles(true); }
+function fmtSize(n) { return n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB"; }
+function fileUrl(p, dl) { return "/files/" + p.split("/").map(encodeURIComponent).join("/") + (dl ? "?dl=1" : ""); }
+async function openFolder(path) {
+  try { const r = await api("/api/files/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) }); toast("Opened " + r.opened); }
+  catch (e) { toast(e.message); } }
+function renderFiles(force) {
+  if (!force) return;
+  $("#pane").replaceChildren(
+    h("div", { class: "row" }, h("b", {}, "Your files"), h("button", { class: "b", onclick: filesLoad }, "Refresh"),
+      h("button", { class: "b", onclick: () => openFolder("") }, "Open workspace folder")),
+    h("span", { style: "color:var(--mut);font-size:12.5px" }, "Finished edits land in Exports. Download saves to your Downloads folder; Show opens it in Explorer."),
+    ...(fileFolders.length ? fileFolders.map((f) => h("div", { class: "li" },
+      h("div", { class: "row" }, h("b", {}, f.label + " (" + f.count + ")"), h("button", { class: "b", onclick: () => openFolder(f.folder) }, "Open folder")),
+      ...(f.files.length ? f.files.map((x) => h("div", { class: "row", style: "align-items:center" },
+        h("span", { style: "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", title: x.name }, x.name + "  ·  " + fmtSize(x.size)),
+        h("button", { class: "b", onclick: () => openOutput(x.path) }, "View"),
+        h("a", { class: "b", href: fileUrl(x.path, true), download: x.name }, "Download"),
+        h("button", { class: "b", onclick: () => openFolder(x.path) }, "Show"))) : [h("span", { style: "color:var(--mut)" }, "empty")])))
+      : [h("div", { class: "empty" }, "Loading…")]));
+}
+async function openOutput(path) {
+  tab = "view"; viewed = path; document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === "view")); $("#side").classList.add("show");
+  const url = "/files/" + path.split("/").map(encodeURIComponent).join("/"), ext = path.split(".").pop().toLowerCase(), pane = $("#pane");
+  const head = h("div", { class: "viewhead" }, h("b", {}, path), h("a", { class: "b", href: url, target: "_blank", rel: "noopener" }, "New tab"), h("a", { class: "b", href: url + "?dl=1", download: path.split("/").pop() }, "Download"), h("button", { class: "b", onclick: () => openFolder(path) }, "Show in folder"));
+  let body;
+  if (ext === "html" || ext === "pdf") body = h("iframe", { class: "view", src: url, sandbox: "allow-scripts", title: path });
+  else if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) body = h("img", { class: "view", src: url, alt: path });
+  else if (["mp3", "wav"].includes(ext)) body = h("audio", { controls: true, src: url, style: "width:100%" });
+  else if (["mp4", "webm"].includes(ext)) body = h("video", { class: "view", controls: true, src: url });
+  else {
+    body = h("div", {}, "Loading…");
+    try {
+      const r = await fetch(url, { headers: { "X-WB-Token": TOKEN } }); const t = await r.text();
+      if (ext === "csv") { const rows = parseCSV(t); body = h("table", { class: "view" }, ...rows.map((row, i) => h("tr", {}, ...row.map((c) => h(i ? "td" : "th", { dir: "auto" }, c))))); }
+      else body = h("pre", { class: "view", dir: "auto" }, t);
+    } catch (e) { body = h("div", { class: "err" }, e.message); }
+  }
+  pane.replaceChildren(head, body);
+}
+speechSynthesis && speechSynthesis.getVoices(); refresh(); autosize(); if (store.get('live', false)) startLive();
+</script>
+</body>
+</html>

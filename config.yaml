@@ -1,0 +1,92 @@
+# Everything tunable lives here. Swap models here, not in code.
+ollama:
+  url: http://localhost:11434
+  keep_alive: 30m      # stays loaded so the first voice task isn't a cold start
+  num_ctx: 6144      # same for every call, so Ollama never reloads the model; with 3-4 parallel tasks each gets its own slice of VRAM
+  num_predict: 1500
+
+# Model registry. The router only uses models that are actually installed
+# and falls back down the chain (quality -> main -> fast) when one is missing.
+models:
+  fast:    {name: "qwen3.5:4b",  vision: true,  slow: false}
+  main:    {name: "qwen3:8b",    vision: false, slow: false}
+  vision:  {name: "qwen3.5:4b", vision: true,  slow: false}   # same small model as fast = no swapping. Sharper screen reading: "qwen3-vl:8b"
+  chat:    {name: "qwen3.5:4b",  vision: false, slow: false}   # light model for the Chat mode: plain conversation, no tools
+  quality: {name: "qwen3.8:27b", vision: true,  slow: true}   # spills into RAM on 8 GB: opt in with --slow
+
+router:
+  use_llm: true       # when no keyword matches (any language), ask the model to pick the agent
+  prefer_small: true  # speed profile: the small model does everything except hard tasks (one model in VRAM, 6+ tasks fit)
+  allow_slow: false   # true = hard tasks may use the quality model
+
+# Voice latency: a spoken request is answered instantly by the loaded model if it is just chat / a simple question
+# (GPU idle only); anything else gets a one-line spoken "on it" and runs as a full background task.
+# On 8 GB the 4B and 8B models cannot both stay loaded, so "main" avoids a slow model swap. Use "fast" only with more VRAM.
+fast_lane:
+  enabled: true
+  model: fast
+  max_chars: 220
+
+translate_english: false   # true = add an English line under non-English tasks/replies (costs 1-2 s per task)
+
+# Tasks run side by side (not one after another). Only ONE task at a time may control the mouse/keyboard.
+# Ollama must allow the same number of parallel requests: run set-parallel.bat once, then restart Ollama.
+jobs:
+  parallel: 6
+
+agents:
+  max_steps: 8
+  lessons_chars: 1200
+
+paths:
+  workspace: data/workspace   # the ONLY folder agent tools can read/write
+  runs: data/runs
+  memory: data/memory
+  agents: agents
+
+voice:
+  stt_model: large-v3-turbo      # multilingual accuracy; use "small" if it feels slow (it downloads ~1.5 GB on first use)
+  stt_device: auto       # auto = GPU if it works (about 10x faster), else CPU
+  stt_cpu_model: small   # model used when running on CPU (fast enough, less accurate than turbo)
+  stt_compute: int8
+  language: null         # null = auto-detect
+  tts_backend: auto      # auto = kokoro (if installed) -> pyttsx3 -> Windows SAPI; or "piper"
+  piper_model: null
+  silence_s: 0.9         # seconds of quiet that end a sentence (lower = replies sooner)
+  stt_beam: 5            # accuracy (1 = fastest)
+  min_voiced_s: 0.6      # ignore sounds shorter than this
+  min_level: 0.02        # speech must be louder than this (raise in a noisy room)
+  min_confidence: 0.55   # drop transcripts with a weaker language guess
+  tts_rate: 175
+  kokoro_voice: af_heart
+  max_record_s: 30
+  speak_max_chars: 700
+  wake_word: ""        # e.g. jarvis -> the floating mic only acts on sentences that start with it
+
+video:
+  encoder: auto          # auto = NVIDIA GPU encoder (h264_nvenc) when it works, else libx264 (CPU)
+
+shorts:
+  require_license_basis: true
+  max_source_audio_ratio: 0.40
+
+# Screen + keyboard/mouse control.
+#   mode: trusted -> acts immediately: no confirmations, no deny list, no budget, any app, Win-key combos allowed
+#   mode: ask     -> asks before every action (y once / a rest of task / n stop), with deny list + allowlist
+# Either way, slamming the mouse into the TOP-LEFT corner aborts instantly.
+computer:
+  enabled: true
+  mode: trusted
+  shot_max_width: 1280
+
+# Agent browser (separate Chrome window the assistant drives without touching your mouse). 0 = auto-place on the last shared screen.
+browser_screen: 0
+browser_port: 9333
+
+# "Learn from my screen": turn on in the UI. Takes a screenshot every N seconds, extracts your chat replies as text, deletes the image.
+observe:
+  interval_s: 45
+
+comfyui:
+  path: data/comfyui   # `python -m workbench.cli setup --comfyui` installs ComfyUI here (own venv)
+  port: 8188
